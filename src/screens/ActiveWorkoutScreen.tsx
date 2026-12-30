@@ -22,6 +22,7 @@ import { WorkoutProgressBar } from '../components/WorkoutProgressBar';
 import { WorkoutInfoPanels } from '../components/WorkoutInfoPanels';
 import { RoundCounter } from '../components/RoundCounter';
 import { WorkoutComplete } from '../components/WorkoutComplete';
+import { CueVolumeControl } from '../components/CueVolumeControl';
 import { ClassBar } from '../components/ClassBar';
 import { ClassCodeSheet } from '../components/ClassCodeSheet';
 import { useFeedback } from '../feedback/FeedbackProvider';
@@ -33,6 +34,7 @@ import {
   fontFamily,
   space,
   type as ts,
+  target,
   tracking,
   Colors,
 } from '../theme';
@@ -264,6 +266,28 @@ export default function ActiveWorkoutScreen({ route, navigation }: Props) {
     />
   ) : null;
 
+  // The phase name, with the cue volume in the corner beside it — a sibling,
+  // because a button inside an `accessible` view is hidden from screen readers.
+  const phaseHeader = (
+    <View style={s.phaseHeader}>
+      <View
+        style={s.phaseRow}
+        accessible
+        accessibilityLabel={phaseText}
+        accessibilityRole="text"
+      >
+        <Text style={s.phaseLabel} importantForAccessibility="no" numberOfLines={2}>
+          {phaseText}
+        </Text>
+      </View>
+      {isComplete ? null : (
+        <View style={s.volume}>
+          <CueVolumeControl />
+        </View>
+      )}
+    </View>
+  );
+
   // An uncapped For Time has no whole to make progress against.
   const progressBar = openEnded ? (
     <View style={s.progressSpacer} />
@@ -290,16 +314,7 @@ export default function ActiveWorkoutScreen({ route, navigation }: Props) {
         {classBar}
         <View style={s.landscapeTopRow}>
           <View style={s.leftCol}>
-            <View
-              style={s.phaseRow}
-              accessible
-              accessibilityLabel={phaseText}
-              accessibilityRole="text"
-            >
-              <Text style={s.phaseLabel} importantForAccessibility="no" numberOfLines={2}>
-                {phaseText}
-              </Text>
-            </View>
+            {phaseHeader}
             {timerDisplay}
           </View>
 
@@ -318,16 +333,7 @@ export default function ActiveWorkoutScreen({ route, navigation }: Props) {
   return (
     <SafeAreaView style={s.container}>
       {classBar}
-      <View
-        style={s.phaseRow}
-        accessible
-        accessibilityLabel={phaseText}
-        accessibilityRole="text"
-      >
-        <Text style={s.phaseLabel} importantForAccessibility="no" numberOfLines={2}>
-          {phaseText}
-        </Text>
-      </View>
+      {phaseHeader}
 
       {timerDisplay}
 
@@ -360,6 +366,10 @@ function makeStyles(c: Colors, isLandscape: boolean) {
       marginTop: 100,
     },
 
+    // Tall enough to hold the volume button, which sits level with the phase
+    // name's first line (Android ignores touches outside a parent's bounds).
+    phaseHeader: { alignSelf: 'stretch', minHeight: target.min + (isLandscape ? space.s2 : space.s4) },
+    volume: { position: 'absolute', top: isLandscape ? space.s2 : space.s4, right: isLandscape ? 0 : space.s4 },
     phaseRow: { alignItems: 'center', paddingTop: isLandscape ? space.s4 : space.s5 },
     phaseLabel: {
       fontSize: isLandscape ? 22 : 26,
@@ -368,7 +378,8 @@ function makeStyles(c: Colors, isLandscape: boolean) {
       color: c.fg,
       letterSpacing: tracking.tight,
       textAlign: 'center',
-      paddingHorizontal: space.s6,
+      // Clear of the volume button on the right, and centred with it.
+      paddingHorizontal: target.min + space.s5,
     },
     capText: {
       ...ts.sm,

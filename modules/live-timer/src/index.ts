@@ -32,6 +32,8 @@ export type {
   LiveTimerUpdateInput,
 } from './types';
 
+export { SystemVolumeSlider, hasSystemVolumeSlider } from './SystemVolumeSlider';
+
 const subscribers = new Set<(event: LiveTimerEvent) => void>();
 let nativeWired = false;
 let deepLinkWired = false;

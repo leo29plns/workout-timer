@@ -833,6 +833,26 @@
         "kind": "none"
       },
       "note": "Pressable · onPress · dynamic/child-text label"
+    },
+    {
+      "id": "components/CueVolumeControl#settings.volume",
+      "label": "settings.volume",
+      "where": "src/components/CueVolumeControl.tsx:93",
+      "proof": {
+        "kind": "rntl",
+        "test": "src/components/__tests__/CueVolumeControl.component.test.tsx"
+      },
+      "note": "Pressable · onPress"
+    },
+    {
+      "id": "components/CueVolumeControl#common.done",
+      "label": "common.done",
+      "where": "src/components/CueVolumeControl.tsx:136",
+      "proof": {
+        "kind": "rntl",
+        "test": "src/components/__tests__/CueVolumeControl.component.test.tsx"
+      },
+      "note": "Pressable · onPress"
     }
   ]
 }

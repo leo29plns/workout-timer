@@ -16,6 +16,7 @@ type Native = {
   wakeAfter(id: string, delayMs: number): void;
   cancelWake(id: string): void;
   getAudioOutput?(): Promise<AudioOutput | null>;
+  hasVolumeSlider?(): boolean;
   addListener?: (name: string, cb: (...args: unknown[]) => void) => unknown;
 };
 

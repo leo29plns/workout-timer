@@ -31,6 +31,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 );
 jest.mock('@react-navigation/native', () => ({
   useFocusEffect: (cb: () => void) => require('react').useEffect(cb, [cb]),
+  usePreventRemove: () => {},
   // No navigator here, so a drill-down pane has no host gesture to manage.
   NavigationContext: require('react').createContext(undefined),
 }));
@@ -40,6 +41,7 @@ jest.mock('../../audio/AudioEngine', () => ({
     setVolume: jest.fn(),
     getVolume: () => 1,
     playSound: jest.fn(() => Promise.resolve()),
+    playTick: jest.fn(() => Promise.resolve()),
   },
 }));
 jest.mock('expo-screen-orientation', () => ({

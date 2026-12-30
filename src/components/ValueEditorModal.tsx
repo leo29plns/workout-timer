@@ -90,6 +90,8 @@ export default function ValueEditorModal({
       // guards it — a literal animationType animates regardless of the setting.
       animationType={reduceMotion ? 'none' : 'fade'}
       statusBarTranslucent
+      // The workout screen turns, and its volume sheet opens this editor.
+      supportedOrientations={['portrait', 'landscape']}
       onRequestClose={onCancel}
       onShow={focusFirst}
     >
