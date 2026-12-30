@@ -54,6 +54,15 @@ public class LiveTimerModule: Module {
             ]
         }
 
+        // The phone's output volume as a slider. The function tells JS that this
+        // binary has the view.
+        Function("hasVolumeSlider") { () -> Bool in true }
+        View(SystemVolumeView.self) {
+            Prop("color") { (view: SystemVolumeView, color: UIColor?) in
+                view.setColor(color)
+            }
+        }
+
         AsyncFunction("getAvailability") { () -> [String: Any?] in
             if #available(iOS 16.2, *) {
                 let info = ActivityAuthorizationInfo()

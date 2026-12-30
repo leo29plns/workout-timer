@@ -13,6 +13,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ChevronLeft } from 'lucide-react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { GestureDetector } from 'react-native-gesture-handler';
 import { RootStackParamList, TimerConfig, TimerKind, SequenceInterval } from '../types';
 import { loadTimers, saveTimer, deleteTimer, duplicateTimer } from '../storage/storage';
 import { generateId, newSequenceInterval } from '../utils/workout';
@@ -35,6 +36,7 @@ import {
   Colors,
 } from '../theme';
 import { boundedContent } from '../theme';
+import { useUnsavedChangesGuard } from './useUnsavedChangesGuard';
 
 // Single source for both create (route param `timerId` undefined) and edit
 // (`timerId` present). Any field/slider change applies to both flows.
@@ -82,6 +84,8 @@ export default function TimerEditorScreen({ route, navigation }: Props) {
   const s = makeStyles(c);
 
   const [form, setForm] = useState<Form>({ ...EMPTY_TIMER, kind: requestedKind ?? 'intervals' });
+  /** The form as last stored (or as it opened, for a new timer). */
+  const [savedForm, setSavedForm] = useState<Form>(form);
   /** Which sequence interval's pane is open. */
   const [openIntervalId, setOpenIntervalId] = useState<string | null>(null);
 
@@ -91,7 +95,9 @@ export default function TimerEditorScreen({ route, navigation }: Props) {
         const found = timers.find((x) => x.id === timerId);
         if (found) {
           const { id, createdAt, updatedAt, ...fields } = found;
-          setForm({ ...EMPTY_TIMER, ...fields, kind: fields.kind ?? 'intervals' });
+          const stored: Form = { ...EMPTY_TIMER, ...fields, kind: fields.kind ?? 'intervals' };
+          setForm(stored);
+          setSavedForm(stored);
         }
       });
     }
@@ -121,23 +127,24 @@ export default function TimerEditorScreen({ route, navigation }: Props) {
     return null;
   };
 
-  const handleSave = async () => {
+  /** Stores the form. False, with an alert saying why, when it isn't valid. */
+  const persist = async (): Promise<boolean> => {
     const problem = validate();
     if (problem === 'name') {
       Alert.alert(t('editor.nameRequiredTitle'), t('editor.nameRequiredBody'));
-      return;
+      return false;
     }
     if (problem === 'exercise') {
       Alert.alert(t('editor.exerciseRequiredTitle'), t('editor.exerciseRequiredBody'));
-      return;
+      return false;
     }
     if (problem === 'sequence') {
       Alert.alert(t('editor.sequenceRequiredTitle'), t('editor.sequenceRequiredBody'));
-      return;
+      return false;
     }
     if (problem === 'timeCap') {
       Alert.alert(t('editor.timeCapRequiredTitle'), t('editor.timeCapRequiredBody'));
-      return;
+      return false;
     }
     const timer: TimerConfig = {
       id: timerId ?? generateId(),
@@ -152,7 +159,19 @@ export default function TimerEditorScreen({ route, navigation }: Props) {
       updatedAt: Date.now(),
     };
     await saveTimer(timer);
-    navigation.goBack();
+    return true;
+  };
+
+  const dirty = JSON.stringify(form) !== JSON.stringify(savedForm);
+  const { leave, confirmLeave, swipe } = useUnsavedChangesGuard({
+    navigation,
+    dirty,
+    paneOpen: openIntervalId != null,
+    save: persist,
+  });
+
+  const handleSave = async () => {
+    if (await persist()) await leave(() => navigation.goBack());
   };
 
   const handleDelete = () => {
@@ -166,21 +185,24 @@ export default function TimerEditorScreen({ route, navigation }: Props) {
           style: 'destructive',
           onPress: async () => {
             await deleteTimer(timerId!);
-            navigation.goBack();
+            await leave(() => navigation.goBack());
           },
         },
       ]
     );
   };
 
-  // Copies the SAVED timer (not unsaved edits) and swaps this editor for the
-  // copy's, so Back returns to the list, not to the original's editor.
-  const handleDuplicate = async () => {
+  // Copies the SAVED timer and swaps this editor for the copy's, so Back
+  // returns to the list, not to the original's editor. The swap closes this
+  // editor, so unsaved edits are asked about first.
+  const handleDuplicate = () => confirmLeave(duplicateAndOpen);
+  const duplicateAndOpen = async () => {
     if (!timerId) return;
+    const source = (await loadTimers()).find((x) => x.id === timerId);
     const copy = await duplicateTimer(
       timerId,
       generateId(),
-      t('timerList.copyName', { name: form.name.trim() || t('editor.intervalTitle') }),
+      t('timerList.copyName', { name: source?.name || t('editor.intervalTitle') }),
       generateId,
     );
     if (copy) navigation.replace('TimerEditor', { timerId: copy.id });
@@ -222,6 +244,7 @@ export default function TimerEditorScreen({ route, navigation }: Props) {
 
   return (
     <SafeAreaView style={s.container}>
+      <GestureDetector gesture={swipe}>
       <View
         style={{ flex: 1 }}
         accessibilityElementsHidden={paneOpen}
@@ -485,6 +508,7 @@ export default function TimerEditorScreen({ route, navigation }: Props) {
         </ScrollView>
       </KeyboardAvoidingView>
       </View>
+      </GestureDetector>
 
       {kind === 'sequence' ? (
         <SequenceIntervalPane
